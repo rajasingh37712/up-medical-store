@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Medical Store</title>
+<meta name="description" content="Medical store: drug licence, registered pharmacist and medicine stock information.">
+<link rel="icon" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/base.css">
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/util.js"></script>
+<script src="/assets/site.js" defer></script>
+</head>
+<body>
+<header><div class="wrap">
+  <a class="brand" href="#top"><img src="/assets/favicon.svg" width="34" height="34" alt=""><span id="brand">Medical Store</span></a>
+  <nav id="nav"></nav>
+  <button class="btn sm" id="lang" type="button">हिंदी</button>
+  <button class="btn sm" id="theme" type="button" aria-label="Dark / light theme"></button>
+</div></header>
+<main id="top">
+  <noscript><p class="wrap card">Is website ko dekhne ke liye JavaScript on karein.</p></noscript>
+  <div class="hero">
+    <div class="blob a"></div><div class="blob b"></div>
+    <div class="wrap">
+      <div>
+        <span class="badge" id="eyebrow"></span>
+        <h1 id="title"><span class="sk" style="width:80%;height:44px"></span></h1>
+        <p class="lead" id="tagline"><span class="sk" style="width:60%"></span></p>
+        <div class="actions" id="actions"></div>
+      </div>
+      <div class="art" aria-hidden="true">
+        <svg viewBox="0 0 400 340" fill="none">
+          <circle cx="200" cy="170" r="150" fill="var(--soft)"/>
+          <rect x="92" y="118" width="216" height="150" rx="14" fill="var(--card)" stroke="var(--line)" stroke-width="2"/>
+          <path d="M80 122 104 76h192l24 46z" fill="var(--accent)"/>
+          <path d="M80 122a24 18 0 0 0 48 0 24 18 0 0 0 48 0 24 18 0 0 0 48 0 24 18 0 0 0 48 0 24 18 0 0 0 48 0" fill="var(--ink)"/>
+          <rect x="116" y="170" width="62" height="98" rx="8" fill="var(--soft)"/><circle cx="166" cy="220" r="4" fill="var(--ink)"/>
+          <rect x="196" y="170" width="92" height="56" rx="8" fill="var(--soft)"/>
+          <path class="pulse" d="M104 298h60l10-18 14 36 14-46 12 28h82" stroke="var(--accent)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+          <g class="bob"><circle cx="324" cy="84" r="34" fill="var(--card)" stroke="var(--line)"/><path d="M317 66h14v11h11v14h-11v11h-14V91h-11V77h11z" fill="var(--accent)"/></g>
+          <g class="bob d"><g transform="rotate(-35 68 210)"><rect x="42" y="197" width="56" height="26" rx="13" fill="var(--card)" stroke="var(--line)"/><path d="M70 197h15a13 13 0 0 1 0 26H70z" fill="var(--accent)"/></g></g>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <div class="wrap stats" id="stats">
+    <div class="card stat"><span class="sk"></span></div><div class="card stat"><span class="sk"></span></div><div class="card stat"><span class="sk"></span></div>
+  </div>
+  <div id="content">
+    <section><div class="wrap bento">
+      <div class="card"><span class="sk" style="width:40%"></span><br><span class="sk"></span><br><span class="sk" style="width:70%"></span></div>
+      <div class="card"><span class="sk" style="width:40%"></span><br><span class="sk"></span><br><span class="sk" style="width:70%"></span></div>
+    </div></section>
+  </div>
+</main>
+<footer><div class="wrap" id="foot"></div></footer>
+<div class="mobilebar" id="mobilebar"></div>
+</body>
+</html>

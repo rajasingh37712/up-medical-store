@@ -1,0 +1,20 @@
+.login{max-width:380px;margin:12vh auto;display:grid;gap:14px}
+.layout{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:100vh}
+aside{border-right:1px solid var(--line);background:var(--card);padding:18px 12px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;overflow-y:auto}
+aside .tab{border:0;background:none;color:var(--muted);text-align:left;font:600 .92rem inherit;font-family:inherit;padding:10px 14px;border-radius:12px;cursor:pointer;white-space:nowrap}
+aside .tab[aria-current=page]{background:var(--soft);color:var(--ink)}
+aside .foot{margin-top:auto;display:grid;gap:6px}
+.main{padding:26px;display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:18px;align-content:start;max-width:1100px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row.end{justify-content:flex-end}.grow{flex:1;min-width:200px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+label.field{display:grid;gap:5px;font-size:.82rem;font-weight:700;color:var(--muted);align-content:start}label.field.wide{grid-column:1/-1}
+label.field small{font-weight:500}label.check{display:flex;gap:10px;align-items:center;font-weight:600;font-size:.9rem}
+.progress{height:10px;background:var(--line);border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;background:var(--accent);transition:width .6s}
+.list{display:grid;gap:10px}.list>.row{border-bottom:1px solid var(--line);padding-bottom:10px}
+.thumb{width:52px;height:60px;object-fit:cover;border-radius:10px}
+dialog{border:1px solid var(--line);border-radius:var(--radius);background:var(--card);color:var(--text);padding:24px;width:min(640px,100% - 24px);margin:auto;max-height:90vh}
+dialog::backdrop{background:rgb(0 0 0/.5)}
+#toasts{position:fixed;right:16px;bottom:16px;display:grid;gap:8px;z-index:30;max-width:min(380px,90vw)}
+.toast{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:12px;padding:12px 16px;box-shadow:var(--shadow);font-weight:600}.toast.bad{border-left-color:var(--bad)}
+.stat b{display:block;font-size:1.6rem}
+@media (max-width:760px){.layout{grid-template-columns:minmax(0,1fr);align-content:start}aside{position:sticky;height:auto;min-width:0;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);z-index:5;padding:8px}aside .foot{margin:0;display:flex}.main{padding:14px}}
