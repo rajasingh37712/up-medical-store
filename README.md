@@ -3,15 +3,12 @@
 Flask + PostgreSQL. Public website, admin panel (`/admin`), counter QR poster (`/poster`).
 
 ## Vercel setup
-1. Vercel project > **Storage** > add **Neon** (Postgres), region Singapore. Yeh `DATABASE_URL` khud set karta hai.
-2. **Settings > Environment Variables**: `SECRET_KEY` (32+ random characters), `ADMIN_PASSWORD` (10+ characters),
-   optional `ADMIN_USERNAME` (default `admin`).
-3. **Redeploy**. `/admin` par login karein aur password badlein.
-
-`ADMIN_PASSWORD` sirf pehla account banata hai. Baad mein password admin panel se badalta hai.
+1. Project > Storage > add Neon (Postgres). This sets `DATABASE_URL`.
+2. Settings > Environment Variables: `SECRET_KEY` (32+ random characters), `ADMIN_PASSWORD` (10+ characters), optional `ADMIN_USERNAME` (default `admin`).
+3. Redeploy, log in at `/admin` and change the password.
 
 ## GitHub par code rakhna
-Khaali repository banayein, phir:
+Create an empty repository, then:
 
     git remote add origin https://github.com/<user>/<repo>.git
     git push -u origin main
@@ -24,8 +21,12 @@ Khaali repository banayein, phir:
     pip install pytest && python -m pytest -q
     TEST_DATABASE_URL=postgresql://... python -m pytest -q   # WARNING: us database ka data mit jata hai
 
-## Weekly routine
-Admin > Medicine stock > Excel/CSV upload > **Replace** (poori list). Isse hi "Last Updated" badalta hai.
-Retail store mein **Hospital mode band** rakhein, warna PTR (purchase price) public ho jayega.
+## Demo data
+An empty database is filled once with sample content, shown with a DEMO banner (`DEMO_SEED=0` disables this).
+Before entering real details: Admin > Dashboard > **Clear all content and start fresh**.
 
-Note: yeh software information dikhata hai; legal compliance apne Drug Inspector se confirm karein.
+## Weekly routine
+Admin > Medicine stock > Excel/CSV upload > **Replace** (full list). This updates "Last Updated".
+Keep **Hospital mode off** for a retail store, otherwise PTR (purchase price) becomes public.
+
+Note: this software displays information; confirm legal compliance with your Drug Inspector.

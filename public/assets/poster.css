@@ -3,3 +3,4 @@ body{background:#e9efef;color:#10222a}.bar{display:flex;gap:10px;justify-content
 .poster h1{font-size:2rem}.big{font-size:1.3rem;font-weight:700;margin:18px 0}.big span{font-weight:500}
 .poster img{width:min(320px,100%)}.url{font-weight:700;word-break:break-all;margin:10px 0 18px}.small{color:#4b5f68;font-size:.9rem}
 @media print{@page{size:A4;margin:12mm}body{background:#fff}.bar{display:none}.poster{width:100%;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.poster .logo{width:96px;height:96px;object-fit:cover;border-radius:20px}.demo{background:#fde68a;font-weight:800;padding:8px;border-radius:8px;margin-bottom:14px}

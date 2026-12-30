@@ -45,3 +45,7 @@ footer{border-top:1px solid var(--line);padding:30px 0 90px;color:var(--muted);f
  .stocktable td[data-l]::before{content:attr(data-l) ": ";color:var(--muted);font-size:.8rem}.stocktable td.num{text-align:left}
  .mobilebar{display:flex;gap:8px;position:fixed;inset:auto 0 0 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line);z-index:10}.mobilebar .btn{flex:1;padding:10px 8px;white-space:nowrap;font-size:.85rem}
 }
+.demo{background:#fde68a;color:#422006;text-align:center;font-weight:700;font-size:.85rem;padding:8px 16px}
+.brand img{border-radius:9px;object-fit:cover}.heroimg{width:100%;height:auto;border-radius:28px;box-shadow:var(--shadow)}
+.medrow{display:flex;gap:12px;align-items:flex-start}.medimg{width:54px;height:54px;border-radius:12px;object-fit:cover;flex:none;border:1px solid var(--line)}
+.gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px}.gallery figure{padding:10px;margin:0}.gallery img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;display:block}.gallery figcaption{padding:10px 4px 2px;font-weight:700}

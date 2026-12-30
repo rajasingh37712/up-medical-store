@@ -15,6 +15,7 @@ def app(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", dsn)
     monkeypatch.setenv("ADMIN_PASSWORD", PASSWORD)
     monkeypatch.delenv("VERCEL", raising=False)
+    monkeypatch.setenv("DEMO_SEED", "0")
     from app import app as flask_app
     from core import db
     if dsn.startswith("postgres"):

@@ -54,9 +54,9 @@ def _number(v, label):
     try:
         n = float(str(v).replace(",", "").replace("₹", "").strip())
     except ValueError:
-        raise ValueError(f"{label} number nahi hai: {str(v)[:20]}")
+        raise ValueError(f"{label} is not a number: {str(v)[:20]}")
     if not math.isfinite(n) or n < 0 or n > 1e9:
-        raise ValueError(f"{label} galat hai: {str(v)[:20]}")
+        raise ValueError(f"{label} is not valid: {str(v)[:20]}")
     return n
 
 
@@ -69,13 +69,13 @@ def clean_row(raw: dict) -> dict:
             v = int(v)
         v = " ".join(str("" if v is None else v).split())
         if len(v) > limit:
-            raise ValueError(f"{COLUMNS[key][0]} bahut lamba hai")
+            raise ValueError(f"{COLUMNS[key][0]} is too long")
         m[key] = v
     if not m["name"]:
-        raise ValueError("Brand/medicine name khali hai")
+        raise ValueError("Brand/medicine name is empty")
     sch = norm(raw.get("schedule")).replace("schedule", "").replace(" ", "")
     if sch not in SCHEDULES:
-        raise ValueError(f"Schedule '{str(raw.get('schedule'))[:10]}' pehchana nahi (H, H1, X, G, OTC)")
+        raise ValueError(f"Schedule '{str(raw.get('schedule'))[:10]}' is not recognised (H, H1, X, G, OTC)")
     m["schedule"] = SCHEDULES[sch]
     for key in ("qty", "mrp", "ptr", "ptc"):
         m[key] = _number(raw.get(key), COLUMNS[key][0])
@@ -95,7 +95,7 @@ def _rows_from_file(filename: str, data: bytes):
         from openpyxl import load_workbook
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             if sum(i.file_size for i in z.infolist()) > MAX_UNZIPPED:
-                raise BadFile("Excel file bahut badi hai")
+                raise BadFile("The Excel file is too large")
         wb = load_workbook(io.BytesIO(data), read_only=True, data_only=True)
         try:
             wb.worksheets[0].reset_dimensions()  # some exporters declare a wrong sheet size
@@ -104,22 +104,22 @@ def _rows_from_file(filename: str, data: bytes):
         finally:
             wb.close()
     else:
-        raise BadFile("Sirf .csv ya .xlsx file upload karein")
+        raise BadFile("Upload a .csv or .xlsx file only")
 
 
 def parse(filename: str, data: bytes):
     """Return (medicines, errors, combined_duplicates, ignored_columns)."""
     if len(data) > MAX_BYTES:
-        raise BadFile("File 4 MB se badi hai")
+        raise BadFile("The file is larger than 4 MB")
     try:
         rows = _rows_from_file(filename, data)
         header = next(rows, None)
         if not header:
-            raise BadFile("File khali hai")
+            raise BadFile("The file is empty")
         private = [str(h) for h in header if PRIVATE.search(norm(h))]
         if private:
-            raise BadFile("Is file mein customer/bill/prescription wale columns hain (" +
-                          ", ".join(private[:4]) + "). Unhe hata kar sirf stock upload karein.")
+            raise BadFile("This file has customer/bill/prescription columns (" +
+                          ", ".join(private[:4]) + "). Remove them and upload stock only.")
         lookup = {alias: field for field, (_, aliases) in COLUMNS.items() for alias in aliases}
         mapping, ignored = {}, []
         for i, h in enumerate(header):
@@ -129,13 +129,13 @@ def parse(filename: str, data: bytes):
             elif norm(h):
                 ignored.append(str(h)[:40])
         if "name" not in mapping.values():
-            raise BadFile("'Brand Name' column nahi mila. Template download karke use karein.")
+            raise BadFile("'Brand Name' column not found. Please use the template.")
         found, errors, dups = {}, [], 0
         for line, row in enumerate(rows, start=2):
             if not any(str(c or "").strip() for c in row):
                 continue
             if line > MAX_ROWS + 1:
-                raise BadFile(f"Ek file mein max {MAX_ROWS} rows")
+                raise BadFile(f"A file can have at most {MAX_ROWS} rows")
             try:
                 raw = {f: row[i] for i, f in mapping.items() if i < len(row)}
                 m = clean_row(raw)
@@ -156,9 +156,9 @@ def parse(filename: str, data: bytes):
     except BadFile:
         raise
     except Exception:
-        raise BadFile("File padhi nahi ja saki. Sahi CSV/XLSX upload karein.")
+        raise BadFile("Could not read the file. Upload a valid CSV/XLSX.")
     if not found and not errors:
-        raise BadFile("File mein koi medicine row nahi hai")
+        raise BadFile("The file has no medicine rows")
     return list(found.values()), errors, dups, ignored
 
 
@@ -179,12 +179,12 @@ def resolve_merge(meds: list[dict], existing: list[dict]):
             matches = [r for r in by_name.get(norm_key(m["name"]), [])
                        if all(norm_key(r[f]) == norm_key(m[f]) for f in IDENTITY if f in given)]
             if len(matches) > 1:
-                errors.append({"row": m["name"], "error": "ek se zyada medicines match hui; strength, form, pack aur company bhi likhein"})
+                errors.append({"row": m["name"], "error": "matches more than one medicine; add strength, form, pack and company"})
                 continue
             old = matches[0] if matches else None
         if old:
             if old["id"] in used:
-                errors.append({"row": m["name"], "error": "file ki do rows ek hi medicine se match hui"})
+                errors.append({"row": m["name"], "error": "two rows in the file match the same medicine"})
                 continue
             used.add(old["id"])
             out = {k: old[k] for k in (*COLUMNS, "in_stock")}

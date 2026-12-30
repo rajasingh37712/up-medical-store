@@ -6,7 +6,7 @@ const T = {
     all: "All", available: "Available", out: "Out of stock", rx: "Prescription (H/H1/X)", medicine: "Medicine", status: "Status",
     qty: "Quantity", none: "No medicine found.", retry: "Retry", prev: "Previous", next: "Next", call: "Call", whatsapp: "WhatsApp",
     directions: "Directions", email: "Email", hours: "Timings", listed: "Medicines listed", pharm: "Pharmacists", notices: "Notices",
-    services: "Our services", faq: "Common questions", details: "Information", soon: "Details are being added.",
+    services: "Our services", gallery: "Our store", demo: "DEMO DATA: sample content for preview only. Not a real medical store, licence or pharmacist.", faq: "Common questions", details: "Information", soon: "Details are being added.",
     qr: "Scan to open this website", poster: "Print counter poster", cctv: "This premises is under CCTV surveillance.",
     manas: "MANAS: National Narcotics Helpline", manasText: "Toll-free help and reporting for drug abuse.", complaint: "Medicine complaint portal",
     rxNote: "Schedule H, H1 and X medicines are sold only on a valid prescription.",
@@ -19,14 +19,14 @@ const T = {
     all: "सभी", available: "उपलब्ध", out: "स्टॉक में नहीं", rx: "पर्ची वाली (H/H1/X)", medicine: "दवा", status: "स्थिति",
     qty: "मात्रा", none: "कोई दवा नहीं मिली।", retry: "फिर कोशिश करें", prev: "पिछला", next: "अगला", call: "कॉल करें", whatsapp: "व्हाट्सऐप",
     directions: "रास्ता", email: "ईमेल", hours: "खुलने का समय", listed: "सूची में दवाएं", pharm: "फार्मासिस्ट", notices: "सूचनाएं",
-    services: "हमारी सेवाएं", faq: "आम सवाल", details: "जानकारी", soon: "जानकारी जोड़ी जा रही है।",
+    services: "हमारी सेवाएं", gallery: "हमारी दुकान", demo: "डेमो डेटा: केवल दिखाने के लिए। यह असली दुकान, लाइसेंस या फार्मासिस्ट नहीं है।", faq: "आम सवाल", details: "जानकारी", soon: "जानकारी जोड़ी जा रही है।",
     qr: "वेबसाइट खोलने के लिए स्कैन करें", poster: "काउंटर पोस्टर प्रिंट करें", cctv: "यह परिसर CCTV निगरानी में है।",
     manas: "मानस: राष्ट्रीय नारकोटिक्स हेल्पलाइन", manasText: "नशे से जुड़ी मदद और सूचना के लिए टोल-फ्री।", complaint: "दवा शिकायत पोर्टल",
     rxNote: "शेड्यूल H, H1 और X दवाएं केवल डॉक्टर की पर्ची पर मिलती हैं।",
     disclaimer: "यह वेबसाइट सार्वजनिक जानकारी के लिए है। यहां दवाओं की ऑनलाइन बिक्री नहीं होती। उपलब्धता बदल सकती है; काउंटर पर पुष्टि करें।",
     results: "दवाएं", error: "लोड नहीं हुआ। इंटरनेट जांचें।" },
 };
-let lang = store.get("lang") === "hi" ? "hi" : "en";
+let lang = "en";
 let site = null;
 const view = { q: "", filter: "", page: 1, seq: 0 };
 const t = (k) => T[lang][k];
@@ -58,6 +58,10 @@ function contactLinks(s, primaryFirst) {
 function hero() {
   const s = site.settings;
   const name = tx(s, "store_name") || t("soon");
+  const logo = s.logo_id ? fileUrl(s.logo_id) : "/assets/favicon.svg";
+  $(".brand img").src = logo;
+  $('link[rel="icon"]').href = logo;
+  if (s.hero_id) $(".art").replaceChildren(h("img", { class: "heroimg", src: fileUrl(s.hero_id), alt: name }));
   document.title = s.store_name || "Medical Store";
   $("#brand").textContent = tx(s, "store_name") || "Medical Store";
   $("#eyebrow").replaceChildren(icon("shield", 14), t("licensed"));
@@ -108,6 +112,13 @@ function blockSection(type, title) {
   return section(type, title, h("div", { class: "bento" }, list.map(blockCard)));
 }
 
+function gallerySection() {
+  const list = site.blocks.filter((b) => b.type === "gallery" && b.image_id);
+  if (!list.length) return null;
+  return section("gallery", t("gallery"), h("div", { class: "gallery" }, list.map((b) => h("figure", { class: "card" },
+    h("img", { src: fileUrl(b.image_id), alt: tx(b, "title"), loading: "lazy" }), h("figcaption", {}, tx(b, "title"))))));
+}
+
 function skeletonRows(cols) {
   return Array.from({ length: 6 }, () => h("tr", {}, Array.from({ length: cols }, () => h("td", {}, h("span", { class: "sk" })))));
 }
@@ -115,8 +126,8 @@ function skeletonRows(cols) {
 function columns() {
   const s = site.settings;
   return [
-    [t("medicine"), (m) => h("div", { class: "med" }, h("b", {}, m.name, " ", m.strength), h("small", {}, m.generic),
-      h("small", {}, [m.manufacturer, m.form, m.pack].filter(Boolean).join(" · ")), m.schedule && h("span", { class: "badge warn" }, `Schedule ${m.schedule}`))],
+    [t("medicine"), (m) => h("div", { class: "medrow" }, m.image_id && h("img", { class: "medimg", src: fileUrl(m.image_id), alt: "", loading: "lazy" }), h("div", { class: "med" }, h("b", {}, m.name, " ", m.strength), h("small", {}, m.generic),
+      h("small", {}, [m.manufacturer, m.form, m.pack].filter(Boolean).join(" · ")), m.schedule && h("span", { class: "badge warn" }, `Schedule ${m.schedule}`)))],
     s.show_qty && [t("qty"), (m) => m.qty ?? "—", true],
     s.show_mrp && ["MRP", (m) => money(m.mrp), true],
     s.hospital_mode && ["PTR", (m) => money(m.ptr), true],
@@ -177,6 +188,11 @@ function stockSection() {
 
 function render() {
   const s = site.settings;
+  lang = s.show_hindi && store.get("lang") === "hi" ? "hi" : "en";
+  $("#lang").hidden = !s.show_hindi;
+  $("#demo").hidden = !s.demo_mode;
+  $("#demo").textContent = t("demo");
+  if (s.demo_mode && !$('meta[name="robots"]')) document.head.append(h("meta", { name: "robots", content: "noindex" }));
   document.documentElement.lang = lang;
   document.documentElement.style.setProperty("--accent", s.accent);
   $("#lang").textContent = lang === "hi" ? "English" : "हिंदी";
@@ -190,7 +206,7 @@ function render() {
     h("img", { src: "/api/public/qr.svg", alt: "QR code", loading: "lazy" }),
     h("div", {}, h("h3", {}, t("qr")), h("p", { class: "muted" }, site.url), h("div", { class: "actions" }, h("a", { class: "btn", href: "/poster" }, t("poster"))))));
   $("#content").replaceChildren(...[blockSection("notice", t("notices")), stockSection(), infoCards(), blockSection("service", t("services")),
-    blockSection("section", t("details")), blockSection("faq", t("faq")), safety, qr].filter(Boolean));
+    blockSection("section", t("details")), gallerySection(), blockSection("faq", t("faq")), safety, qr].filter(Boolean));
   $("#foot").replaceChildren(h("p", {}, t("disclaimer")), h("p", {}, `© ${new Date().getFullYear()} ${tx(s, "store_name") || ""} · `, h("a", { href: "/admin", rel: "nofollow" }, "Admin")));
   loadStock();
 }
@@ -209,5 +225,5 @@ async function start() {
 }
 $("#theme").append(icon("moon", 18));
 $("#theme").addEventListener("click", toggleTheme);
-$("#lang").addEventListener("click", () => { lang = lang === "hi" ? "en" : "hi"; store.set("lang", lang); if (site) render(); });
+$("#lang").addEventListener("click", () => { store.set("lang", lang === "hi" ? "en" : "hi"); if (site) render(); });
 start();

@@ -18,3 +18,5 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
 .toast{background:var(--card);border:1px solid var(--line);border-left:5px solid var(--ok);border-radius:12px;padding:12px 16px;box-shadow:var(--shadow);font-weight:600}.toast.bad{border-left-color:var(--bad)}
 .stat b{display:block;font-size:1.6rem}
 @media (max-width:760px){.layout{grid-template-columns:minmax(0,1fr);align-content:start}aside{position:sticky;height:auto;min-width:0;flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);z-index:5;padding:8px}aside .foot{margin:0;display:flex}.main{padding:14px}}
+.abrand{display:flex;gap:10px;align-items:center;padding:4px 8px 10px}.abrand img{border-radius:9px;object-fit:cover}
+@media (max-width:760px){.layout>aside .abrand b{display:none}.layout>aside .abrand{padding:0 4px}}

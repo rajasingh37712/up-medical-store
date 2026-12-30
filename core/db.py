@@ -43,7 +43,7 @@ def url() -> str:
     u = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL") or ""
     if not u:
         if os.environ.get("VERCEL"):
-            raise ConfigError("DATABASE_URL set nahi hai")
+            raise ConfigError("DATABASE_URL is not set")
         u = "sqlite:///local.db"
     return u
 
@@ -99,6 +99,11 @@ class DB:
                 else {"pk": "INTEGER PRIMARY KEY AUTOINCREMENT", "blob": "BLOB"})
         for stmt in TABLES:
             self.run(stmt.format(**repl))
+        # Columns added after the first release
+        if self.pg:
+            self.run("ALTER TABLE medicines ADD COLUMN IF NOT EXISTS image_id INTEGER")
+        elif "image_id" not in [r["name"] for r in self.all("PRAGMA table_info(medicines)")]:
+            self.run("ALTER TABLE medicines ADD COLUMN image_id INTEGER")
         self.commit()
 
 
@@ -110,6 +115,8 @@ def get_db() -> DB:
             with _lock:
                 if dsn not in _ready:
                     db.migrate()
+                    from .demo import seed_if_empty
+                    seed_if_empty(db)
                     from .auth import seed_admin
                     if seed_admin(db):
                         _ready.add(dsn)

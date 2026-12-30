@@ -9,11 +9,13 @@
 <body>
 <div class="bar"><a class="btn" href="/">← Website</a><button class="btn primary" id="print" type="button">Print</button></div>
 <main class="poster">
+  <p class="demo" id="demo" hidden>DEMO DATA: do not display at a counter</p>
+  <img id="logo" class="logo" alt="" hidden>
   <h1 id="name">&nbsp;</h1>
-  <p class="big">हमारी वेबसाइट देखने के लिए स्कैन करें<br><span>Scan to view our website</span></p>
+  <p class="big">Scan to view our website<br><span id="hi" hidden>हमारी वेबसाइट देखने के लिए स्कैन करें</span></p>
   <img src="/api/public/qr.svg" alt="QR code">
   <p id="url" class="url"></p>
-  <p class="small">ड्रग लाइसेंस · पंजीकृत फार्मासिस्ट · दवा स्टॉक<br>Drug licence · Registered pharmacist · Medicine stock</p>
+  <p class="small">Drug licence · Registered pharmacist · Medicine stock</p>
 </main>
 </body>
 </html>

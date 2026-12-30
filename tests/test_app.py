@@ -186,3 +186,44 @@ def test_hidden_block_image_is_private(client, admin):
     admin.post("/api/admin/blocks", json={"type": "notice", "title": "x", "image_id": fid, "visible": False})
     assert client.get(f"/api/public/files/{fid}").status_code == 404
     assert admin.get(f"/api/public/files/{fid}").status_code == 200
+
+
+def test_demo_seed_once_and_clear(app, monkeypatch):
+    monkeypatch.setenv("DEMO_SEED", "1")
+    from core import db
+    db._ready.clear()
+    c = app.test_client()
+    site = c.get("/api/public/site").json
+    assert site["settings"]["demo_mode"] is True and len(site["licences"]) == 4 and len(site["pharmacists"]) == 4
+    assert site["stock"]["count"] == 8
+    for fid in (site["settings"]["logo_id"], site["settings"]["hero_id"], site["pharmacists"][0]["photo_id"]):
+        assert c.get(f"/api/public/files/{fid}").status_code == 200
+    item = c.get("/api/public/medicines").json["items"][0]
+    assert item["image_id"] and "ptr" not in item
+    r = c.post("/api/auth/login", json={"username": "admin", "password": PASSWORD}, headers=HDR)
+    h = {"X-CSRF-Token": r.json["csrf"]}
+    assert c.post("/api/admin/content/demo", json={}, headers=h).status_code == 409
+    assert c.post("/api/admin/content/clear", json={}, headers=h).status_code == 400
+    assert c.post("/api/admin/content/clear", json={"confirm": "CLEAR"}, headers=h).status_code == 200
+    db._ready.clear()  # like a new serverless instance
+    site = c.get("/api/public/site").json
+    assert site["stock"]["count"] == 0 and site["settings"]["demo_mode"] is False and site["settings"]["logo_id"] is None
+    assert c.post("/api/admin/content/demo", json={}, headers=h).status_code == 200
+
+
+def test_logo_and_medicine_photo_survive_saves_and_weekly_upload(client, admin):
+    jpg = b"\xff\xd8\xff" + b"0" * 20
+    new = lambda: admin.post("/api/admin/upload-image", data={"file": (io.BytesIO(jpg), "a.jpg")}, content_type="multipart/form-data").json["id"]
+    logo = new()
+    assert admin.put("/api/admin/settings", json={"logo_id": logo}).status_code == 200
+    assert admin.put("/api/admin/settings", json={"logo_id": 99999}).status_code == 400
+    upload(admin)
+    med = admin.get("/api/admin/medicines?q=calpol").json["items"][0]
+    photo = new()
+    assert admin.put(f"/api/admin/medicines/{med['id']}", json={**med, "image_id": photo}).status_code == 200
+    upload(admin)  # weekly replace
+    assert admin.get("/api/admin/medicines?q=calpol").json["items"][0]["image_id"] == photo
+    assert client.get(f"/api/public/files/{logo}").status_code == 200
+    assert client.get(f"/api/public/files/{photo}").status_code == 200
+    assert admin.put("/api/admin/settings", json={"logo_id": None}).status_code == 200
+    assert client.get(f"/api/public/files/{logo}").status_code == 404
