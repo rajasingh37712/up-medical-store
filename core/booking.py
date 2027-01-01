@@ -316,7 +316,7 @@ def summary():
         today=one("SELECT COUNT(*) AS n FROM appointments WHERE date = ? AND status IN ('pending','confirmed','completed')", (today,)),
         pending=one("SELECT COUNT(*) AS n FROM appointments WHERE status = 'pending' AND date >= ?", (today,)),
         upcoming=one("SELECT COUNT(*) AS n FROM appointments WHERE status IN ('pending','confirmed') AND date >= ?", (today,)),
-        last_id=one("SELECT COALESCE(MAX(id), 0) AS n FROM appointments"))
+        last_id=one("SELECT COALESCE(MAX(id), 0) AS n FROM appointments WHERE source = 'web'"))
 
 
 @bp.route("/api/admin/appointments/config", methods=["GET", "PUT"])

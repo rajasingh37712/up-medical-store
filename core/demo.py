@@ -7,7 +7,6 @@ from . import stock
 
 ASSETS = Path(__file__).parent / "demo_assets"
 CONTENT = ("medicines", "licences", "pharmacists", "blocks")
-BOOKING = ("appointments", "appt_services", "appt_closed")
 
 # sha256 of pictures shipped earlier: {hash: name}
 OLD_ART = {
@@ -119,9 +118,10 @@ def load(db):
 
 
 def clear(db):
-    for table in (*CONTENT, *BOOKING, "files"):
+    # Appointments and booking settings are real customer records, so they stay.
+    for table in (*CONTENT, "files"):
         db.run(f"DELETE FROM {table}")
-    db.run("DELETE FROM settings WHERE key NOT IN ('demo_seeded', 'accent')")
+    db.run("DELETE FROM settings WHERE key NOT IN ('demo_seeded', 'accent', 'appointments_enabled', 'appt_config', 'art_version')")
 
 
 def seed_if_empty(db):

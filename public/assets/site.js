@@ -6,7 +6,7 @@ const T = {
     all: "All", available: "Available", out: "Out of stock", rx: "Prescription only", status: "Status", generic: "Generic name", maker: "Manufacturer",
     strength: "Strength", form: "Form", pack: "Pack", schedule: "Schedule", qty: "Quantity", none: "No medicine found. Try another name or ask at the counter.", retry: "Try again",
     more: "Show more", of: "of", call: "Call", whatsapp: "WhatsApp", directions: "Directions", email: "Email", hours: "Opening hours", listed: "medicines listed",
-    notices: "Notices", services: "Services at the counter", gallery: "Inside the store", faq: "Questions people ask", details: "More from our store",
+    notices: "Notices", services: "Services at the counter", gallery: "Inside the store", faq: "Questions people ask", details: "More from our store", tab_stock: "Stock", tab_licence: "Licence",
     demo: "Demo data for preview only. Not a real store, licence or pharmacist.", soon: "Details are being added.", home: "Home", visit: "Contact",
     copy: "Copy licence number", copied: "Copied", ask: "Ask on WhatsApp", call_store: "Call the store", askText: "Hello, is this medicine available?",
     qr: "Share this website", scan: "Scan the code to open it on another phone.", poster: "Counter poster", cctv: "This premises is under CCTV surveillance.",
@@ -21,7 +21,7 @@ const T = {
     all: "सभी", available: "उपलब्ध", out: "स्टॉक में नहीं", rx: "पर्ची वाली", status: "स्थिति", generic: "जेनेरिक नाम", maker: "निर्माता",
     strength: "मात्रा (पावर)", form: "प्रकार", pack: "पैक", schedule: "शेड्यूल", qty: "संख्या", none: "कोई दवा नहीं मिली। दूसरा नाम खोजें या काउंटर पर पूछें।", retry: "फिर कोशिश करें",
     more: "और दिखाएं", of: "में से", call: "कॉल", whatsapp: "व्हाट्सऐप", directions: "रास्ता", email: "ईमेल", hours: "खुलने का समय", listed: "दवाएं सूची में",
-    notices: "सूचनाएं", services: "काउंटर पर सेवाएं", gallery: "दुकान के अंदर", faq: "लोग अक्सर पूछते हैं", details: "हमारी दुकान से और",
+    notices: "सूचनाएं", services: "काउंटर पर सेवाएं", gallery: "दुकान के अंदर", faq: "लोग अक्सर पूछते हैं", details: "हमारी दुकान से और", tab_stock: "स्टॉक", tab_licence: "लाइसेंस",
     demo: "केवल दिखाने के लिए डेमो डेटा। यह असली दुकान, लाइसेंस या फार्मासिस्ट नहीं है।", soon: "जानकारी जोड़ी जा रही है।", home: "होम", visit: "संपर्क",
     copy: "लाइसेंस नंबर कॉपी करें", copied: "कॉपी हो गया", ask: "व्हाट्सऐप पर पूछें", call_store: "दुकान पर कॉल करें", askText: "नमस्ते, क्या यह दवा उपलब्ध है?",
     qr: "यह वेबसाइट शेयर करें", scan: "दूसरे फोन पर खोलने के लिए कोड स्कैन करें।", poster: "काउंटर पोस्टर", cctv: "यह परिसर CCTV निगरानी में है।",
@@ -131,8 +131,8 @@ function tabbar() {
   const { tel } = phones();
   const tab = (href, ic, label) => h("a", { href, "data-to": href.startsWith("#") ? href.slice(1) : null }, icon(ic, 22), label);
   const cta = bookingApi && h("button", { class: "cta", type: "button", onclick: () => bookingApi.open() }, h("span", {}, icon("calendar", 26)), bookingApi.short());
-  $("#tabbar").replaceChildren(...[tab("#top", "home", t("home")), s.show_stock && tab("#stock", "pill", t("stock").split(" ").pop()), cta,
-    tab("#licence", "shield", t("licence").split(" ").pop()), bookingApi ? tab("#contact", "pin", t("visit")) : tel ? tab(tel, "phone", t("call")) : tab("#contact", "pin", t("visit"))].filter(Boolean));
+  $("#tabbar").replaceChildren(...[tab("#top", "home", t("home")), s.show_stock && tab("#stock", "pill", t("tab_stock")), cta,
+    tab("#licence", "shield", t("tab_licence")), bookingApi ? tab("#contact", "pin", t("visit")) : tel ? tab(tel, "phone", t("call")) : tab("#contact", "pin", t("visit"))].filter(Boolean));
   spy();
 }
 

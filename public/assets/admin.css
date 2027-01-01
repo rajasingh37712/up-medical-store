@@ -16,6 +16,8 @@ label.field{display:grid;gap:5px;font-size:.84rem;font-weight:700;color:var(--mu
 label.field small{font-weight:500}label.check{display:flex;gap:10px;align-items:center;font-weight:600;font-size:.92rem;min-height:36px}
 .progress{height:10px;background:var(--line);border-radius:99px;overflow:hidden}.progress i{display:block;height:100%;background:var(--accent);transition:width .6s}
 .list{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.item>.grow{flex:1 1 0;min-width:0}
+.two{grid-template-columns:repeat(2,minmax(0,1fr))}
 .item{display:flex;gap:12px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:16px;padding:11px}
 .acts{display:flex;gap:7px;flex-wrap:wrap}.tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px}
 .thumb{width:56px;height:62px;object-fit:cover;border-radius:12px}.thumb.ph{display:grid;place-items:center;background:var(--soft);color:var(--ink)}
@@ -57,6 +59,6 @@ label.field small{font-weight:500}label.check{display:flex;gap:10px;align-items:
  .dock{flex:1;min-width:0;position:relative;display:grid;justify-items:center;gap:2px;border:0;background:none;color:var(--muted);font:700 .68rem var(--sans);padding:7px 0;border-radius:15px;cursor:pointer}
  .dock[aria-current=page]{background:var(--soft);color:var(--ink)}.dock .count{position:absolute;top:0;right:12px}
  .booking{flex-direction:column;gap:6px}.when{width:auto;display:flex;gap:10px;align-items:baseline}
- .item>.acts{flex:1 0 100%;justify-content:flex-end}
+ .item>.acts{flex:1 0 100%;justify-content:flex-end}.segmented button{padding:10px 9px;font-size:.8rem}
 }
 @media print{aside,.appbar,.dockbar,#toasts,.switchcard,.segmented,.stats,.attention,.cal,.btn,.main>.card:not(:last-child){display:none!important}.layout{display:block}.card{border:0;box-shadow:none;padding:0}.booking{break-inside:avoid;flex-direction:row}}

@@ -148,3 +148,11 @@ def test_bad_weekly_hours_are_rejected(admin):
     assert admin.put("/api/admin/appointments/config", json=cfg).status_code == 400
     cfg["days"] = "x"
     assert admin.put("/api/admin/appointments/config", json=cfg).status_code == 400
+
+
+def test_clearing_demo_content_keeps_customer_appointments(client, admin):
+    on(admin)
+    assert book(client).status_code == 201
+    assert admin.post("/api/admin/content/clear", json={"confirm": "CLEAR"}).status_code == 200
+    assert admin.get("/api/admin/appointments").json["total"] == 1
+    assert client.get("/api/public/booking").status_code == 200

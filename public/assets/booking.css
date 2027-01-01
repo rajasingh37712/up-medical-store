@@ -2,6 +2,7 @@
 .bk-card h2{margin-top:14px}.bk-card>p{color:rgb(255 255 255/.78);margin-top:6px}
 .bk-leaf{width:66px;border-radius:14px;overflow:hidden;background:#fff;color:#0e201c;text-align:center;transform:rotate(-5deg);box-shadow:0 12px 24px -12px #000;animation:bob 5s ease-in-out infinite alternate}
 .bk-leaf span{display:block;background:var(--lamp);font-size:.74rem;font-weight:700;padding:3px}.bk-leaf b{display:block;font:800 1.9rem/1.5 var(--serif)}
+.bk-card .btns .btn{flex:1 1 auto;white-space:nowrap;padding-inline:13px}
 .bk-quick{display:grid;gap:8px;margin-top:16px}.bk-quick button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;background:rgb(255 255 255/.09);border:1px solid rgb(255 255 255/.14);color:#fff;border-radius:14px;padding:12px 14px;font:700 .9rem var(--sans);cursor:pointer}
 .bk-quick button:hover{background:rgb(255 255 255/.16)}
 .bk-card .btn.bk-ghost{background:transparent;border-color:rgb(255 255 255/.35);color:#fff}

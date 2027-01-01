@@ -76,7 +76,13 @@ function noteDialog(a) {
 function bookingCard(a, showDate) {
   const [label, tone] = APPT_STATUS[a.status];
   const set = (status, ask) => (e) => (!ask || confirm(ask)) && busy(e.currentTarget, async () => {
-    await api(`/api/admin/appointments/${a.id}`, "PUT", { status });
+    const url = `/api/admin/appointments/${a.id}`;
+    try { await api(url, "PUT", { status }); }
+    catch (err) {
+      // Restoring into a full or closed slot needs a clear yes from staff.
+      if (err.status !== 409 || !err.message.includes("override") || !confirm(`${err.message.split(".")[0]}. Restore anyway?`)) throw err;
+      await api(url, "PUT", { status, override: true });
+    }
     toast("Updated"); checkBookings(); render();
   });
   const btn = (text, run, cls = "") => h("button", { class: `btn sm ${cls}`, type: "button", onclick: run }, text);
@@ -252,10 +258,10 @@ SCREENS.appointments = async () => {
     h("p", {}, on ? "Customers can book, check and cancel appointments on your website." : "Your website does not mention appointments. Switch on to start taking bookings.")),
     h("label", { class: "switch" }, toggle, h("span", {})));
   if (!on) {
-    const sum = await api("/api/admin/appointments/summary");
-    if (!sum.last_id) return [hero];
+    const any = await api("/api/admin/appointments");
+    if (!any.total) return [hero];
   }
-  const views = [["schedule", "Schedule"], ["all", "All"], ["services", "Services"], ["hours", "Hours"], ["closed", "Closed days"]];
+  const views = [["schedule", "Schedule"], ["all", "All"], ["services", "Services"], ["hours", "Hours"], ["closed", "Holidays"]];
   const tabs = h("div", { class: "segmented", role: "tablist" }, views.map(([id, label]) => h("button", { type: "button", role: "tab", "aria-selected": String(appt.view === id), onclick: () => {
     if (dirty && !confirm("You have unsaved changes. Leave anyway?")) return;
     dirty = false; appt.view = id; render();
