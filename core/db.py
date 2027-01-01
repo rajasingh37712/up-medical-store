@@ -30,6 +30,15 @@ TABLES = [
        body TEXT NOT NULL DEFAULT '', title_hi TEXT NOT NULL DEFAULT '', body_hi TEXT NOT NULL DEFAULT '',
        link TEXT NOT NULL DEFAULT '', link_label TEXT NOT NULL DEFAULT '', image_id INTEGER,
        sort INTEGER NOT NULL DEFAULT 0, visible INTEGER NOT NULL DEFAULT 1)""",
+    """CREATE TABLE IF NOT EXISTS appt_services (id {pk}, name TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+       price DOUBLE PRECISION, active INTEGER NOT NULL DEFAULT 1, sort INTEGER NOT NULL DEFAULT 0)""",
+    """CREATE TABLE IF NOT EXISTS appointments (id {pk}, code TEXT NOT NULL UNIQUE, service_id INTEGER NOT NULL,
+       service_name TEXT NOT NULL, date TEXT NOT NULL, time TEXT NOT NULL, name TEXT NOT NULL, phone TEXT NOT NULL,
+       age INTEGER, note TEXT NOT NULL DEFAULT '', status TEXT NOT NULL, source TEXT NOT NULL,
+       admin_note TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL, updated_at TEXT NOT NULL)""",
+    "CREATE INDEX IF NOT EXISTS ix_appt_slot ON appointments (date, time)",
+    "CREATE INDEX IF NOT EXISTS ix_appt_phone ON appointments (phone)",
+    "CREATE TABLE IF NOT EXISTS appt_closed (date TEXT PRIMARY KEY, reason TEXT NOT NULL DEFAULT '')",
     "CREATE TABLE IF NOT EXISTS files (id {pk}, mime TEXT NOT NULL, data {blob} NOT NULL)",
     "CREATE TABLE IF NOT EXISTS audit (id {pk}, ts TEXT NOT NULL, actor TEXT NOT NULL, action TEXT NOT NULL, detail TEXT NOT NULL)",
 ]
@@ -117,6 +126,8 @@ def get_db() -> DB:
                     db.migrate()
                     from .demo import seed_if_empty
                     seed_if_empty(db)
+                    from .demo import refresh_art
+                    refresh_art(db)
                     from .auth import seed_admin
                     if seed_admin(db):
                         _ready.add(dsn)

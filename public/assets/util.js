@@ -28,6 +28,27 @@ const ICONS = {
   check: "M5 12.500l4.500 4.500L19 7.500",
   alert: "M12 4 2.500 20h19zm0 6v4m0 3v.100",
   star: "M12 3l2.700 5.600 6.100.900-4.400 4.300 1 6.100L12 17l-5.400 2.900 1-6.100L3.200 9.500l6.100-.900z",
+  home: "M3 11 12 3l9 8v10h-6v-6H9v6H3z",
+  calendar: "M4 5h16v16H4zM4 10h16M8 3v4m8-4v4",
+  pill: "M10.5 3.800a4.600 4.600 0 0 1 6.500 6.500l-6.700 6.700a4.600 4.600 0 0 1-6.500-6.500zM7.200 7.200l6.600 6.600",
+  grid: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zm10 0h6v6h-6z",
+  menu: "M4 7h16M4 12h16M4 17h16",
+  close: "M6 6l12 12M18 6 6 18",
+  left: "M15 5l-7 7 7 7",
+  right: "M9 5l7 7-7 7",
+  copy: "M9 9h11v11H9zM5 15H4V4h11v1",
+  heart: "M12 20s-8-5-8-11a4.500 4.500 0 0 1 8-2.800A4.500 4.500 0 0 1 20 9c0 6-8 11-8 11z",
+  truck: "M3 6h11v10H3zm11 4h4l3 3v3h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm10 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+  drop: "M12 3s6 6.500 6 11a6 6 0 0 1-12 0c0-4.500 6-11 6-11z",
+  plus: "M12 5v14M5 12h14",
+  sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm0-6v2m0 16v2M2 12h2m16 0h2M5 5l1.500 1.500m11 11L19 19M5 19l1.500-1.500m11-11L19 5",
+  list: "M9 6h11M9 12h11M9 18h11M4 6h.100M4 12h.100M4 18h.100",
+  layers: "M12 3 2 8l10 5 10-5zM2 13l10 5 10-5",
+  brush: "M14 4l6 6-8 8-6-6zM6 12l-2 6 2 2 6-2",
+  lock: "M6 11h12v10H6zm2 0V7a4 4 0 0 1 8 0v4",
+  external: "M14 4h6v6m0-6-9 9M18 14v6H4V6h6",
+  logout: "M15 4H5v16h10M11 12h10m-4-4 4 4-4 4",
+  download: "M12 3v12m-5-5 5 5 5-5M4 21h16",
   camera: "M4 8h3l2-3h6l2 3h3v11H4zm8 9a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z",
 };
 function icon(name, size = 20) {
@@ -72,4 +93,28 @@ function toggleTheme() {
   const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
   document.documentElement.dataset.theme = next;
   store.set("theme", next);
+}
+
+/* A sheet that the phone's back button can close. */
+function openSheet(title, content, { onClose, label = "Close" } = {}) {
+  const dlg = h("dialog", { class: "sheet", "aria-label": title });
+  const head = h("h2", {}, title);
+  const body = h("div", { class: "sheet-body" }, content);
+  const close = () => dlg.open && dlg.close();
+  dlg.append(h("div", { class: "sheet-head" }, head,
+    h("button", { class: "btn icon", type: "button", "aria-label": label, onclick: close }, icon("close"))), body);
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) close(); });
+  const onPop = () => close();
+  dlg.addEventListener("close", () => {
+    window.removeEventListener("popstate", onPop);
+    dlg.remove();
+    if (history.state?.sheet === dlg.dataset.key) history.back();
+    onClose?.();
+  });
+  document.body.append(dlg);
+  dlg.showModal();
+  dlg.dataset.key = String(Math.random());
+  history.pushState({ sheet: dlg.dataset.key }, "");
+  window.addEventListener("popstate", onPop);
+  return { dlg, body, close, title: (v) => { head.textContent = v; } };
 }

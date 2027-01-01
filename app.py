@@ -11,10 +11,11 @@ from flask import Flask, Response, g, jsonify, request, send_from_directory, ses
 from werkzeug.exceptions import HTTPException
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from core import auth, demo, qr, stock
+from core import auth, booking, demo, qr, stock
 from core import settings as st
 from core.auth import admin_only, err
 from core.db import ConfigError, close_db, get_db
+from core.http import audit, body, integer, text
 
 ROOT = Path(__file__).parent
 PRODUCTION = bool(os.environ.get("VERCEL"))
@@ -29,6 +30,7 @@ app.config.update(
     PERMANENT_SESSION_LIFETIME=timedelta(hours=8), MAX_CONTENT_LENGTH=stock.MAX_BYTES + 64 * 1024,
 )
 app.teardown_appcontext(close_db)
+app.register_blueprint(booking.bp)
 
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
        "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
@@ -99,40 +101,6 @@ def assets(name):  # local development; on Vercel the CDN serves public/
 
 
 # ---------- helpers ----------
-def body() -> dict:
-    data = request.get_json(silent=True)
-    if not isinstance(data, dict):
-        raise st.Invalid("Galat request")
-    return data
-
-
-def text(data, key, limit=200, required=False, label=None):
-    v = data.get(key, "")
-    if not isinstance(v, str):
-        raise st.Invalid(f"{label or key}: must be text")
-    v = v.strip()
-    if required and not v:
-        raise st.Invalid(f"{label or key} is required")
-    if len(v) > limit:
-        raise st.Invalid(f"{label or key} is too long")
-    return v
-
-
-def integer(data, key, default=0):
-    try:
-        v = int(data.get(key) or default)
-    except (TypeError, ValueError, OverflowError):
-        raise st.Invalid(f"{key}: must be a number")
-    if not -10**6 <= v <= 10**9:
-        raise st.Invalid(f"{key}: number is out of range")
-    return v
-
-
-def audit(action, detail=""):
-    get_db().insert("audit", {"ts": st.now_iso(), "actor": g.user["username"],
-                              "action": action, "detail": detail[:300]})
-
-
 def site_url(cfg):
     env = os.environ.get("SITE_URL") or os.environ.get("VERCEL_PROJECT_PRODUCTION_URL") or ""
     if env and not env.startswith("http"):
@@ -171,6 +139,10 @@ def query_medicines(public):
         where.append("in_stock = 0")
     elif flt == "rx":
         where.append("schedule IN ('H', 'H1', 'X')")
+    kind = stock.norm_key(request.args.get("form", "").replace("\x00", ""))[:60]
+    if kind:
+        where.append("LOWER(form) = ?")
+        args.append(kind)
     cond = (" WHERE " + " AND ".join(where)) if where else ""
     size = 20 if public else 25
     total = db.one(f"SELECT COUNT(*) AS n FROM medicines{cond}", args)["n"]
@@ -184,7 +156,8 @@ def query_medicines(public):
 def public_site():
     db = get_db()
     cfg = st.load()
-    hidden = {"gstin", "site_url"}
+    hidden = {"gstin", "site_url", "appointments_enabled", "appt_config"}
+    extra = {"booking": {"title": booking.config()["title"]}} if cfg["appointments_enabled"] else {}
     age = st.age_days(cfg["stock_updated_at"])
     return jsonify(
         settings={k: v for k, v in cfg.items() if k not in hidden},
@@ -193,9 +166,13 @@ def public_site():
         blocks=db.all("SELECT type, title, body, title_hi, body_hi, link, link_label, image_id "
                       "FROM blocks WHERE visible = 1 ORDER BY sort, id"),
         stock={"count": db.one("SELECT COUNT(*) AS n FROM medicines")["n"],
+               "forms": [r["form"] for r in db.all("SELECT MIN(form) AS form FROM medicines WHERE form <> '' "
+                                                   "GROUP BY LOWER(form) ORDER BY COUNT(*) DESC, MIN(form) LIMIT 10")]
+               if cfg["show_stock"] else [],
                "updated_at": cfg["stock_updated_at"], "age_days": age,
                "stale": age is None or age > 7},
         url=site_url(cfg),
+        **extra,
     )
 
 
@@ -245,7 +222,7 @@ def health():
 def login():
     # A custom header cannot be sent cross-site without CORS approval.
     if request.headers.get("X-Requested-With") != "fetch":
-        return err("Galat request", 403)
+        return err("Invalid request", 403)
     data = body()
     db = get_db()
     if not db.one("SELECT id FROM users LIMIT 1"):
@@ -378,7 +355,7 @@ def check_file(d, key):
 
 
 def pharmacist_fields(d):
-    return {"name": text(d, "name", 120, True, "Naam"), "reg_no": text(d, "reg_no", 80, True, "Registration number"),
+    return {"name": text(d, "name", 120, True, "Name"), "reg_no": text(d, "reg_no", 80, True, "Registration number"),
             "qualification": text(d, "qualification", 80), "timing": text(d, "timing", 120),
             "photo_id": check_file(d, "photo_id"), "sort": integer(d, "sort")}
 
@@ -397,7 +374,23 @@ def block_fields(d):
             "visible": 1 if visible in (True, 1) else 0}
 
 
+def service_fields(d):
+    price = d.get("price")
+    if price in (None, ""):
+        price = None
+    else:
+        try:
+            price = float(price)
+        except (TypeError, ValueError):
+            raise st.Invalid("Price must be a number")
+        if not (math.isfinite(price) and 0 <= price <= 10**6):
+            raise st.Invalid("Price is not valid")
+    return {"name": text(d, "name", 80, True, "Service name"), "description": text(d, "description", 240),
+            "price": price, "active": 1 if d.get("active", True) in (True, 1) else 0, "sort": integer(d, "sort")}
+
+
 RESOURCES = {
+    "appt_services": (service_fields, None),
     "licences": (licence_fields, None),
     "pharmacists": (pharmacist_fields, "photo_id"),
     "blocks": (block_fields, "image_id"),
@@ -412,7 +405,7 @@ def drop_unused_files():
                  "WHERE key IN ('logo_id', 'hero_id') AND value <> 'null')")
 
 
-@app.route("/api/admin/<any(licences,pharmacists,blocks):res>", methods=["GET", "POST"])
+@app.route("/api/admin/<any(licences,pharmacists,blocks,appt_services):res>", methods=["GET", "POST"])
 @admin_only
 def collection(res):
     db = get_db()
@@ -425,7 +418,7 @@ def collection(res):
     return jsonify(id=new_id), 201
 
 
-@app.route("/api/admin/<any(licences,pharmacists,blocks):res>/<int:rid>", methods=["PUT", "DELETE"])
+@app.route("/api/admin/<any(licences,pharmacists,blocks,appt_services):res>/<int:rid>", methods=["PUT", "DELETE"])
 @admin_only
 def item(res, rid):
     db = get_db()
@@ -616,7 +609,8 @@ def content(action):
 @admin_only
 def backup():
     db = get_db()
-    data = {t: db.all(f"SELECT * FROM {t}") for t in ("licences", "pharmacists", "blocks", "medicines", "audit")}
+    data = {t: db.all(f"SELECT * FROM {t}") for t in ("licences", "pharmacists", "blocks", "medicines", "appt_services", "appointments",
+                                               "appt_closed", "audit")}
     data["settings"] = st.load()
     data["files"] = [{"id": r["id"], "mime": r["mime"], "base64": __import__("base64").b64encode(bytes(r["data"])).decode()}
                      for r in db.all("SELECT * FROM files")]

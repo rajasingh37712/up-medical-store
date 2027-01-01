@@ -20,7 +20,7 @@ def app(tmp_path, monkeypatch):
     from core import db
     if dsn.startswith("postgres"):
         d = db.DB(dsn)
-        for t in ("settings", "users", "login_attempts", "medicines", "licences", "pharmacists", "blocks", "files", "audit"):
+        for t in ("settings", "users", "login_attempts", "medicines", "licences", "pharmacists", "blocks", "files", "audit", "appointments", "appt_services", "appt_closed"):
             d.run(f"DROP TABLE IF EXISTS {t}")
         d.commit()
         d.close()

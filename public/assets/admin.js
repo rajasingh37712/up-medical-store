@@ -89,12 +89,13 @@ function edit(title, fields, record, save, image) {
       image && h("div", { class: "field wide" }, h("label", { class: "field" }, image[1], file),
         h("div", { class: "row" }, preview, imageId && h("button", { class: "btn sm danger", type: "button", onclick: (e) => { imageId = null; preview.hidden = true; e.target.remove(); } }, "Remove image")))),
     h("div", { class: "row end" }, h("button", { class: "btn", type: "button", onclick: () => dialog.close() }, "Cancel"), submit));
-  dialog.replaceChildren(form);
+  dialog.replaceChildren(h("div", { class: "sheet-body" }, form));
   dialog.showModal();
 }
 
 /* ---- screens ---- */
 function showLogin() {
+  clearInterval(poller); lastId = null; pending = 0;
   const submit = h("button", { class: "btn primary", type: "submit" }, "Login");
   app.replaceChildren(h("form", { class: "login card", onsubmit: (e) => {
     e.preventDefault();
@@ -103,15 +104,56 @@ function showLogin() {
       const d = await api("/api/auth/login", "POST", { username: f.username.value, password: f.password.value });
       csrf = d.csrf; await boot();
     });
-  } }, brand({}), h("h2", {}, "Admin login"),
+  } }, brand({}), h("h2", {}, "Admin login"), h("p", { class: "muted" }, "Manage your store website."),
     h("label", { class: "field" }, "Username", h("input", { name: "username", autocomplete: "username", required: true })),
     h("label", { class: "field" }, "Password", h("input", { name: "password", type: "password", autocomplete: "current-password", required: true })),
-    submit, h("a", { href: "/" }, "← Website")));
+    submit, h("a", { href: "/" }, "Back to website")));
   request("/api/public/site").then((d) => $(".login .abrand")?.replaceWith(brand(d.settings))).catch(() => {});
 }
 
-const TABS = [["dashboard", "Dashboard"], ["profile", "Store profile"], ["licences", "Licences"], ["pharmacists", "Pharmacists"],
-  ["stock", "Medicine stock"], ["blocks", "Page content"], ["design", "Design & sections"], ["security", "Security & backup"]];
+const TABS = [["dashboard", "Home", "home"], ["appointments", "Appointments", "calendar"], ["stock", "Medicines", "pill"],
+  ["blocks", "Page content", "layers"], ["profile", "Store profile", "grid"], ["licences", "Licences", "shield"], ["pharmacists", "Pharmacists", "user"],
+  ["design", "Design and sections", "brush"], ["security", "Security and backup", "lock"]];
+const MAIN_TABS = 4;
+let pending = 0;
+let poller = null;
+let lastId = null;
+
+const title = (id) => TABS.find((x) => x[0] === id)[1];
+function paintBadges() {
+  for (const b of $$("[data-badge]")) { b.textContent = pending > 99 ? "99+" : pending; b.hidden = !pending; }
+}
+async function checkBookings() {
+  if (document.hidden) return;
+  try {
+    const d = await api("/api/admin/appointments/summary");
+    pending = d.pending;
+    paintBadges();
+    if (lastId !== null && d.last_id > lastId && d.enabled) {
+      toast("New appointment request");
+      if (tab === "appointments" && !dirty && !$("dialog[open]")) render();
+    }
+    lastId = d.last_id;
+  } catch { /* try again on the next round */ }
+}
+
+async function logout() { await api("/api/admin/logout", "POST"); showLogin(); }
+
+function navButton([id, label, ic], cls = "tab") {
+  return h("button", { class: cls, type: "button", "aria-current": id === tab ? "page" : null, onclick: () => go(id) },
+    icon(ic, 20), h("span", {}, cls === "dock" && id === "appointments" ? "Bookings" : label),
+    id === "appointments" && h("em", { class: "count", "data-badge": "1", hidden: !pending }, pending));
+}
+
+function moreMenu() {
+  let sheet;
+  const item = (ic, label, run, cls = "") => h("button", { class: "menu-item " + cls, type: "button", onclick: () => { sheet.close(); setTimeout(run, 60); } }, icon(ic), label);
+  sheet = openSheet("More", h("div", { class: "menu" },
+    TABS.slice(MAIN_TABS).map(([id, label, ic]) => item(ic, label, () => go(id))),
+    item("external", "View website", () => window.open("/", "_blank", "noopener")),
+    item("sun", "Light or dark theme", toggleTheme),
+    item("logout", "Log out", () => busy(null, logout), "danger")));
+}
 
 function brand(s = settings) {
   return h("div", { class: "abrand" }, h("img", { src: s.logo_id ? `/api/public/files/${s.logo_id}` : "/assets/favicon.svg", alt: "", width: 32, height: 32 }), h("b", {}, s.store_name || "Admin panel"));
@@ -123,18 +165,21 @@ function go(next) {
 }
 
 async function render() {
-  const main = h("div", { class: "main" }, h("div", { class: "card" }, h("span", { class: "sk" }), h("br"), h("span", { class: "sk", style: "width:60%" })));
+  const main = h("main", { class: "main" }, h("div", { class: "card" }, h("span", { class: "sk" }), h("br"), h("span", { class: "sk", style: "width:60%" })));
   const current = tab;
   app.replaceChildren(h("div", { class: "layout" },
-    h("aside", {}, brand(), TABS.map(([id, label]) => h("button", { class: "tab", "aria-current": id === tab ? "page" : null, onclick: () => go(id) }, label)),
-      h("div", { class: "foot" }, h("a", { class: "btn sm", href: "/", target: "_blank" }, "View website"),
-        h("button", { class: "btn sm", onclick: toggleTheme }, "Theme"),
-        h("button", { class: "btn sm danger", onclick: (e) => busy(e.target, async () => { await api("/api/admin/logout", "POST"); showLogin(); }) }, "Logout"))),
-    main));
+    h("aside", {}, brand(), TABS.map((x) => navButton(x)),
+      h("div", { class: "foot" }, h("a", { class: "btn sm", href: "/", target: "_blank" }, icon("external", 16), "View website"),
+        h("button", { class: "btn sm", type: "button", onclick: toggleTheme }, icon("sun", 16), "Theme"),
+        h("button", { class: "btn sm danger", type: "button", onclick: (e) => busy(e.currentTarget, logout) }, icon("logout", 16), "Log out"))),
+    h("header", { class: "appbar" }, brand(), h("h1", {}, title(current))),
+    main,
+    h("nav", { class: "dockbar", "aria-label": "Admin sections" }, TABS.slice(0, MAIN_TABS).map((x) => navButton(x, "dock")),
+      h("button", { class: "dock", type: "button", "aria-current": TABS.findIndex((x) => x[0] === current) >= MAIN_TABS ? "page" : null, onclick: moreMenu }, icon("menu", 20), h("span", {}, "More")))));
   try {
     settings = await api("/api/admin/settings");
     document.documentElement.style.setProperty("--accent", settings.accent);
-    $(".abrand").replaceWith(brand());
+    for (const el of $$(".abrand")) el.replaceWith(brand());
     const parts = await SCREENS[current]();
     if (current === tab) main.replaceChildren(...parts.filter(Boolean));
   } catch (e) {
@@ -164,11 +209,11 @@ async function listScreen(res, title, fields, line, image, defaults = {}, hint =
   return [h("div", { class: "card" },
     h("div", { class: "row" }, h("h2", { class: "grow" }, title), h("button", { class: "btn primary", onclick: () => open({ ...defaults }) }, "+ Add")),
     hint && h("p", { class: "muted" }, hint),
-    h("div", { class: "list", style: "margin-top:16px" }, rows.length ? rows.map((r) => h("div", { class: "row" },
+    h("div", { class: "list", style: "margin-top:16px" }, rows.length ? rows.map((r) => h("div", { class: "item" },
       (r.photo_id || r.image_id) && h("img", { class: "thumb", src: `/api/public/files/${r.photo_id || r.image_id}`, alt: "" }),
       h("div", { class: "grow" }, line(r)),
-      h("button", { class: "btn sm", onclick: () => open(r) }, "Edit"),
-      h("button", { class: "btn sm danger", onclick: (e) => confirm("Delete this item?") && busy(e.target, async () => { await api(`/api/admin/${res}/${r.id}`, "DELETE"); toast("Deleted"); render(); }) }, "Delete")))
+      h("div", { class: "acts" }, h("button", { class: "btn sm", onclick: () => open(r) }, "Edit"),
+        h("button", { class: "btn sm danger", onclick: (e) => confirm("Delete this item?") && busy(e.target, async () => { await api(`/api/admin/${res}/${r.id}`, "DELETE"); toast("Deleted"); render(); }) }, "Delete"))))
       : h("p", { class: "muted" }, "Nothing here yet.")))];
 }
 
@@ -217,22 +262,25 @@ function importCard() {
 
 function medicineList() {
   const view = { q: "", page: 1, seq: 0 };
-  const body = h("tbody", {});
+  const body = h("div", { class: "list" });
   const pager = h("div", { class: "pager" });
   const save = (id) => (data) => api(`/api/admin/medicines${id ? "/" + id : ""}`, id ? "PUT" : "POST", data);
   async function load() {
     const seq = ++view.seq;
-    body.replaceChildren(h("tr", {}, h("td", { colSpan: 4 }, h("span", { class: "sk" }))));
+    body.replaceChildren(h("span", { class: "sk", style: "height:64px" }), h("span", { class: "sk", style: "height:64px" }));
     try {
       const d = await api(`/api/admin/medicines?${new URLSearchParams({ q: view.q, page: view.page })}`);
       if (seq !== view.seq) return;
-      body.replaceChildren(...d.items.map((m) => h("tr", {}, h("td", {}, m.image_id && h("img", { class: "thumb", src: `/api/public/files/${m.image_id}`, alt: "" }), " ", h("b", {}, m.name, " ", m.strength), h("div", { class: "muted" }, [m.generic, m.manufacturer, m.schedule].filter(Boolean).join(" · "))),
-        h("td", { class: "num" }, m.qty ?? "—"), h("td", { class: "num" }, m.mrp ?? "—"),
-        h("td", { class: "num" }, h("button", { class: "btn sm", onclick: () => edit("Edit medicine", MED_FIELDS, m, save(m.id), MED_IMAGE) }, "Edit"), " ",
+      body.replaceChildren(...d.items.map((m) => h("div", { class: "item" },
+        m.image_id ? h("img", { class: "thumb", src: `/api/public/files/${m.image_id}`, alt: "" }) : h("div", { class: "thumb ph" }, icon("pill")),
+        h("div", { class: "grow" }, h("b", {}, m.name, " ", m.strength), h("div", { class: "muted" }, [m.generic, m.manufacturer].filter(Boolean).join(", ")),
+          h("div", { class: "tags" }, h("span", { class: `badge ${m.in_stock ? "ok" : "bad"}` }, m.in_stock ? "In stock" : "Out of stock"),
+            m.schedule && h("span", { class: "badge warn" }, `Schedule ${m.schedule}`), m.qty !== null && h("span", { class: "badge" }, `Qty ${m.qty}`), m.mrp !== null && h("span", { class: "badge" }, `MRP ₹${m.mrp}`))),
+        h("div", { class: "acts" }, h("button", { class: "btn sm", onclick: () => edit("Edit medicine", MED_FIELDS, m, save(m.id), MED_IMAGE) }, "Edit"),
           h("button", { class: "btn sm danger", onclick: (e) => confirm(`Delete ${m.name}?`) && busy(e.target, async () => { await api(`/api/admin/medicines/${m.id}`, "DELETE"); load(); }) }, "Delete")))));
-      if (!d.items.length) body.replaceChildren(h("tr", {}, h("td", { colSpan: 4 }, "No medicines.")));
+      if (!d.items.length) body.replaceChildren(h("p", { class: "muted" }, "No medicines found."));
       pager.replaceChildren(h("button", { class: "btn sm", disabled: d.page <= 1, onclick: () => { view.page--; load(); } }, "Previous"),
-        h("span", { class: "muted" }, `${d.page} / ${d.pages} (${d.total})`),
+        h("span", { class: "muted" }, `Page ${d.page} of ${d.pages} (${d.total})`),
         h("button", { class: "btn sm", disabled: d.page >= d.pages, onclick: () => { view.page++; load(); } }, "Next"));
     } catch (e) { toast(e.message, true); }
   }
@@ -243,8 +291,12 @@ function medicineList() {
       h("button", { class: "btn primary", onclick: (e) => confirm("Have you checked the full list and is it correct today? 'Last Updated' will change to today.") && busy(e.target, async () => { await api("/api/admin/stock/confirm", "POST"); toast("Confirmed"); }) }, "Confirm full list")),
     h("p", { class: "muted" }, "Editing one medicine does not change the public 'Last Updated' date. Check the full list and press Confirm, or upload with Replace."),
     h("input", { type: "search", placeholder: "Search…", "aria-label": "Search medicines", style: "margin:14px 0", oninput: (e) => search(e.target.value) }),
-    h("div", { class: "table-wrap" }, h("table", {}, h("thead", {}, h("tr", {}, h("th", {}, "Medicine"), h("th", { class: "num" }, "Qty"), h("th", { class: "num" }, "MRP"), h("th", {}, ""))), body)), pager);
+    body, pager);
 }
+
+const ACTIVITY = { "booking.add": "Appointment added", "booking.update": "Appointment updated", "booking.delete": "Appointment deleted", "booking.on": "Online booking switched on",
+  "booking.off": "Online booking switched off", "booking.settings": "Booking hours changed", "booking.closed": "Days marked closed", "booking.reopen": "Day reopened", "booking.purge": "Old appointments removed" };
+const activity = (a) => ACTIVITY[a] || a.replace(/[._]/g, " ").replace(/^./, (c) => c.toUpperCase());
 
 const SCREENS = {
   async dashboard() {
@@ -264,8 +316,8 @@ const SCREENS = {
         h("div", { class: "list" }, d.checklist.map((c) => h("div", { class: "row" }, h("span", { class: `badge ${c.done ? "ok" : "bad"}` }, c.done ? "Done" : "Pending"), h("span", { class: "grow" }, c.label), !c.done && h("button", { class: "btn sm", onclick: () => go(c.tab) }, "Fix")))),
         h("p", { class: "muted", style: "margin-top:12px" }, "This checklist only looks at the data you entered; it is not a legal certificate. Confirm requirements with your Drug Inspector.")),
       h("div", { class: "card" }, h("h2", {}, "Counter QR code"), h("p", { class: "muted" }, d.url),
-        h("div", { class: "row", style: "margin-top:10px" }, h("img", { src: "/api/public/qr.svg", width: 130, height: 130, alt: "QR code" }), h("a", { class: "btn primary", href: "/poster", target: "_blank" }, "Print poster"), h("a", { class: "btn", href: "/api/public/qr.svg?download=1" }, "QR download"))),
-      h("div", { class: "card" }, h("h2", {}, "Recent activity"), h("div", { class: "table-wrap" }, h("table", {}, h("tbody", {}, d.audit.map((a) => h("tr", {}, h("td", {}, fmtDate(a.ts)), h("td", {}, a.actor), h("td", {}, a.action), h("td", {}, a.detail))))))),
+        h("div", { class: "row", style: "margin-top:10px" }, h("img", { src: "/api/public/qr.svg", width: 130, height: 130, alt: "QR code" }), h("a", { class: "btn primary", href: "/poster", target: "_blank" }, "Print poster"), h("a", { class: "btn", href: "/api/public/qr.svg?download=1" }, "Download QR"))),
+      h("div", { class: "card" }, h("h2", {}, "Recent activity"), h("div", { class: "list" }, d.audit.map((a) => h("div", { class: "log" }, h("b", {}, activity(a.action)), h("span", { class: "muted" }, [a.detail, fmtDate(a.ts)].filter(Boolean).join(", ")))))),
     ];
   },
   profile: async () => [settingsForm("Store profile", [
@@ -274,12 +326,12 @@ const SCREENS = {
     ["address", "Full shop address", "textarea", { max: 400 }], ["phone", "Phone", "tel"], ["whatsapp", "WhatsApp", "tel"], ["email", "Email", "email"],
     ["map_url", "Google Maps link", "url"], ["hours", "Timings", "textarea", { max: 500 }], ["tagline", "Tagline"], ["tagline_hi", "Tagline (Hindi)"],
     ["gstin", "GSTIN (record only, not public)"], ["site_url", "Website address (the QR code opens this)", "url", { hint: "Leave empty to use the Vercel address" }]])],
-  licences: () => listScreen("licences", "Drug licences", [["form", "Form", "text", { required: true, hint: "jaise Form 20, Form 21" }], ["number", "Licence number", "text", { required: true }], ["valid_upto", "Valid upto", "date"], ["sort", "Order", "number"]],
-    (r) => [h("b", {}, r.form), ` · ${r.number}`, r.valid_upto && h("div", { class: "muted" }, "Valid upto " + fmtDate(r.valid_upto))], null),
-  pharmacists: () => listScreen("pharmacists", "Registered pharmacists", [["name", "Naam", "text", { required: true }], ["reg_no", "Registration number", "text", { required: true }], ["qualification", "Qualification"], ["timing", "Duty timing"], ["sort", "Order", "number"]],
-    (r) => [h("b", {}, r.name), h("div", { class: "muted" }, "Reg. " + r.reg_no)], ["photo_id", "Saaf photo"]),
+  licences: () => listScreen("licences", "Drug licences", [["form", "Form", "text", { required: true, hint: "For example: Form 20, Form 21" }], ["number", "Licence number", "text", { required: true }], ["valid_upto", "Valid up to", "date"], ["sort", "Order", "number"]],
+    (r) => [h("b", {}, r.form), ` · ${r.number}`, r.valid_upto && h("div", { class: "muted" }, "Valid up to " + fmtDate(r.valid_upto))], null),
+  pharmacists: () => listScreen("pharmacists", "Registered pharmacists", [["name", "Full name", "text", { required: true }], ["reg_no", "Registration number", "text", { required: true }], ["qualification", "Qualification"], ["timing", "Duty timing"], ["sort", "Order", "number"]],
+    (r) => [h("b", {}, r.name), h("div", { class: "muted" }, "Reg. " + r.reg_no)], ["photo_id", "Clear photo of the pharmacist"]),
   stock: async () => [importCard(), medicineList()],
-  blocks: () => listScreen("blocks", "Page content", [["type", "Type", "select", { options: [["notice", "Notice (upar dikhega)"], ["section", "Custom section / feature"], ["service", "Service"], ["faq", "FAQ"], ["gallery", "Store photo (gallery)"]] }],
+  blocks: () => listScreen("blocks", "Page content", [["type", "Type", "select", { options: [["notice", "Notice (shown at the top)"], ["section", "Custom section / feature"], ["service", "Service"], ["faq", "FAQ"], ["gallery", "Store photo (gallery)"]] }],
     ["title", "Title", "text", { required: true }], ["body", "Details", "textarea"], ["title_hi", "Title (Hindi)"], ["body_hi", "Details (Hindi)", "textarea"],
     ["link", "Link (https://…)", "url"], ["link_label", "Link button text"], ["sort", "Order", "number"], ["visible", "Show on website", "bool"]],
     (r) => [h("b", {}, r.title), " ", h("span", { class: "badge" }, r.type), " ", !r.visible && h("span", { class: "badge warn" }, "Hidden")], ["image_id", "Image (required for store photos)"], { visible: 1, type: "notice" },
@@ -305,9 +357,15 @@ const SCREENS = {
   },
 };
 
-async function boot() { tab = "dashboard"; dirty = false; await render(); }
+async function boot() {
+  tab = "dashboard"; dirty = false;
+  await render();
+  clearInterval(poller);
+  checkBookings();
+  poller = setInterval(checkBookings, 45000);
+}
 window.addEventListener("beforeunload", (e) => { if (dirty) e.preventDefault(); });
-(async () => {
+document.addEventListener("DOMContentLoaded", async () => {
   try { csrf = (await api("/api/auth/me")).csrf; await boot(); }
   catch (e) { showLogin(); if (e.status !== 401) toast(e.message, true); }
-})();
+});

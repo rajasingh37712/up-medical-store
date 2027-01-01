@@ -19,7 +19,7 @@ FIELDS = {
     "hospital_mode": ("bool", False, 0), "show_qty": ("bool", False, 0),
     "show_mrp": ("bool", True, 0), "show_manas": ("bool", True, 0),
     "show_cctv": ("bool", False, 0), "show_stock": ("bool", True, 0),
-    "show_hindi": ("bool", False, 0), "logo_id": ("image", None, 0), "hero_id": ("image", None, 0),
+    "show_hindi": ("bool", False, 0), "appointments_enabled": ("bool", False, 0), "logo_id": ("image", None, 0), "hero_id": ("image", None, 0),
 }
 LABELS = {"phone": "Phone", "whatsapp": "WhatsApp", "email": "Email", "map_url": "Map link",
           "site_url": "Website address", "complaint_url": "Complaint link", "accent": "Theme colour"}
@@ -30,7 +30,7 @@ class Invalid(ValueError):
 
 
 def check_url(v: str, label="Link") -> str:
-    if v and not re.match(r"^https?://[^\s<>\"']+$", v, re.I):
+    if v and (not re.match(r"^https?://[^\s<>\"']+$", v, re.I) or "](" in v):
         raise Invalid(f"{label} must start with http:// or https://")
     return v
 

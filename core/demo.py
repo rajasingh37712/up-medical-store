@@ -7,6 +7,26 @@ from . import stock
 
 ASSETS = Path(__file__).parent / "demo_assets"
 CONTENT = ("medicines", "licences", "pharmacists", "blocks")
+BOOKING = ("appointments", "appt_services", "appt_closed")
+
+# sha256 of pictures shipped earlier: {hash: name}
+OLD_ART = {
+    "bcf480e4a846affcc632572f20c465e1b52fd9298a2a4772aa2fa2b3b9511fcf": "capsule",
+    "51d9c67373590763ed5ce21ef0a16e049300dbf734598428697e3e4eb40bc0c0": "gallery1",
+    "f8fe38d0de29063520d1ea8a78ed7f2d79921a6ed088d50dd153b8877a64c89e": "gallery2",
+    "1cce9d1e66dde45a264fa81a862dc1dfadf7ebb2d2111a5c161e499ff78d6110": "gallery3",
+    "6d4b7af84d8129ea66c0a0fad75b1fd2b9f36e4950525578fb9a9cbdf84a6f7f": "gallery4",
+    "844105d65c8aa1b6153bd0c7ebc4c4f5bbb6070956588ccd56e5a54617ec3fcd": "hero",
+    "fc63b904c3a19e12a344553960f29ba17de5927ad5a39d142ac600275c08b53a": "logo",
+    "1ee83137792aa13e391af233d71898d75fa2f8c0daa5e4fdc187b8b80320ad5b": "person1",
+    "877a46d2e567ae0a92e4bc63beb45f2e0d5488bbbcf50e301c3ec3a957fefae5": "person2",
+    "8821c21c77c70829c437045d96b187322b20c365825797be83ae37f8b6f8574d": "person3",
+    "7b410bebe107a1fe54a99d526afb0d61aeef54e38e08a252d7db3a1a580f5e35": "person4",
+    "327a8cb666378430af6c5c2960d53876a871b2fa41980cf33fa6071a2f71e65d": "sachet",
+    "1fade2ce6d06dce10e5c8aba4b4ef216d9f3322085f376b19d8e33a93c1b54aa": "syrup",
+    "5b7df5d93e5fe772181222c35869f294668c3f2cecdecd170964ac00ae332823": "tablet",
+    "63a0ca6166c63b0c17d67859b7bdca73e6465362c29362da277e9c3becdd1c03": "tube",
+}
 
 PROFILE = {
     "store_name": "Demo Medical Store", "store_name_hi": "डेमो मेडिकल स्टोर",
@@ -99,7 +119,7 @@ def load(db):
 
 
 def clear(db):
-    for table in (*CONTENT, "files"):
+    for table in (*CONTENT, *BOOKING, "files"):
         db.run(f"DELETE FROM {table}")
     db.run("DELETE FROM settings WHERE key NOT IN ('demo_seeded', 'accent')")
 
@@ -112,4 +132,19 @@ def seed_if_empty(db):
                      "ON CONFLICT (key) DO NOTHING RETURNING key")
     if claimed and is_empty(db):
         load(db)
+    db.commit()
+
+
+def refresh_art(db):
+    """Swap earlier demo pictures for the current ones. Uploaded pictures never match, so they are kept."""
+    import hashlib
+    done = db.one("SELECT value FROM settings WHERE key = 'art_version'")
+    if done and done["value"] == "2":
+        return
+    for row in db.all("SELECT id FROM files"):
+        data = db.one("SELECT data FROM files WHERE id = ?", (row["id"],))["data"]
+        name = OLD_ART.get(hashlib.sha256(bytes(data)).hexdigest())
+        if name:
+            db.run("UPDATE files SET data = ? WHERE id = ?", ((ASSETS / f"{name}.jpg").read_bytes(), row["id"]))
+    _put(db, "art_version", 2)
     db.commit()
